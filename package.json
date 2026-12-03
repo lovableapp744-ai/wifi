@@ -1,0 +1,16 @@
+{
+  "name": "easybuy-wifi-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EASYBUY WiFi manual M-Pesa and Daraja sandbox API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
