@@ -1,4 +1,7 @@
 const packages = {
+  hour: { name: "1 Hour plan", duration: "60 minutes", price: 5 },
+  threeHours: { name: "3 Hours plan", duration: "3 hours", price: 10 },
+  twelveHours: { name: "12 Hours plan", duration: "12 hours", price: 15 },
   daily: { name: "Daily plan", duration: "24 hours", price: 20 },
   weekly: { name: "Weekly plan", duration: "7 days", price: 100 },
   monthly: { name: "Monthly plan", duration: "30 days", price: 300 }
@@ -31,13 +34,13 @@ planButtons.forEach(button => {
 });
 
 phoneInput.addEventListener("input", () => {
-  phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 9);
+  phoneInput.value = phoneInput.value.replace(/\\D/g, "").slice(0, 9);
 });
 
 form.addEventListener("submit", event => {
   event.preventDefault();
   const phone = phoneInput.value.trim();
-  if (!/^(7|1)\d{8}$/.test(phone)) {
+  if (!/^(7|1)\\d{8}$/.test(phone)) {
     message.textContent = "Enter a valid Kenyan number, for example 712345678.";
     message.classList.add("error");
     phoneInput.focus();
