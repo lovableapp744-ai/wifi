@@ -64,8 +64,19 @@
         <label for="phone">M-Pesa phone number</label>
         <div class="phone-field"><span>🇰🇪 +254</span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="7XX XXX XXX" maxlength="9" required></div>
         <div class="selected-summary"><span id="selected-plan">KUMI · 40 minutes</span><strong id="selected-price">KES 10</strong></div>
-        <button class="pay-button" type="submit"><span>Continue with M-Pesa</span><b>→</b></button>
-        <p class="form-message" id="form-message" role="status" aria-live="polite">Select a package and enter your M-Pesa number to continue.</p>
+        <div class="payment-methods">
+          <label class="method-option"><input type="radio" name="payment-method" value="manual" checked><span><strong>Pay manually</strong><small>Buy Goods & Services · Till 4270738</small></span></label>
+          <label class="method-option"><input type="radio" name="payment-method" value="daraja"><span><strong>M-Pesa STK Push</strong><small>Daraja sandbox test only</small></span></label>
+        </div>
+        <div id="manual-instructions" class="manual-instructions">
+          <p>1. Open M-Pesa and choose <strong>Lipa na M-Pesa → Buy Goods and Services</strong>.</p>
+          <p>2. Enter Till number <strong>4270738</strong> and pay the exact package amount shown above.</p>
+          <p>3. Enter the M-Pesa receipt code below. Your payment will be checked before access is approved.</p>
+          <label for="mpesa-code">M-Pesa receipt code</label>
+          <input id="mpesa-code" class="receipt-input" type="text" maxlength="12" placeholder="e.g. QAB12CDEF3" autocomplete="off">
+        </div>
+        <button class="pay-button" type="submit"><span id="submit-label">Submit payment for verification</span><b>→</b></button>
+        <p class="form-message" id="form-message" role="status" aria-live="polite">Choose a package, enter your number and follow the payment steps.</p>
       </form>
     </section>
 
