@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <meta name="description" content="Connect to fast, reliable Wi-Fi with EASYBUY WiFi. Choose a package and pay securely with M-Pesa.">
+  <title>EASYBUY WiFi | Get Connected</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="EASYBUY WiFi home">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.8a15 15 0 0 1 19 0M5.7 12a10 10 0 0 1 12.6 0m-9.4 3.3a5 5 0 0 1 6.2 0M12 19h.01"/></svg></span>
+        <span>EASYBUY <b>WiFi</b></span>
+      </a>
+      <div class="secure-note"><span class="live-dot"></span> Fast. Simple. Connected.</div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="signal-icon">⌁</span> YOUR CONNECTION STARTS HERE</div>
+        <h1>Good internet.<br><span>Good to go.</span></h1>
+        <p>Choose a Wi-Fi plan that works for you. Pay with M-Pesa and get online in moments.</p>
+        <div class="hero-points">
+          <span><i>✓</i> Quick M-Pesa payment</span>
+          <span><i>✓</i> Simple connection</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="wifi-symbol"><span></span><span></span><span></span><i></i></div>
+        <div class="art-chip chip-top">⚡ Fast access</div>
+        <div class="art-chip chip-bottom">◉ Stay connected</div>
+      </div>
+    </section>
+
+    <section class="plans-section" aria-labelledby="plans-title">
+      <div class="section-heading">
+        <div><div class="eyebrow dark">FLEXIBLE INTERNET PLANS</div><h2 id="plans-title">Choose your package</h2></div>
+        <span class="secure-pill"><span>⌑</span> Secure checkout</span>
+      </div>
+      <div class="plans-grid" id="plans">
+        <button class="plan-card" data-plan="daily" type="button" aria-pressed="false">
+          <span class="plan-name">Daily</span><strong class="plan-price">KES 20</strong><span class="plan-duration">24 hours</span><span class="plan-cta">Select plan <b>→</b></span>
+        </button>
+        <button class="plan-card featured" data-plan="weekly" type="button" aria-pressed="true">
+          <span class="popular-tag">MOST POPULAR</span><span class="plan-name">Weekly</span><strong class="plan-price">KES 100</strong><span class="plan-duration">7 days</span><span class="plan-cta">Select plan <b>→</b></span>
+        </button>
+        <button class="plan-card" data-plan="monthly" type="button" aria-pressed="false">
+          <span class="plan-name">Monthly</span><strong class="plan-price">KES 300</strong><span class="plan-duration">30 days</span><span class="plan-cta">Select plan <b>→</b></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="checkout" aria-labelledby="checkout-title">
+      <div class="checkout-intro"><div class="eyebrow dark">ONE EASY STEP</div><h2 id="checkout-title">Get connected</h2><p>Enter the M-Pesa number you want to pay with.</p></div>
+      <form id="payment-form" novalidate>
+        <label for="phone">M-Pesa phone number</label>
+        <div class="phone-field"><span>🇰🇪 +254</span><input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="7XX XXX XXX" maxlength="9" required></div>
+        <div class="selected-summary"><span id="selected-plan">Weekly plan · 7 days</span><strong id="selected-price">KES 100</strong></div>
+        <button class="pay-button" type="submit"><span>Pay with M-Pesa</span><b>→</b></button>
+        <p class="form-message" id="form-message" role="status" aria-live="polite">You’ll receive an M-Pesa prompt on your phone.</p>
+      </form>
+    </section>
+
+    <footer><span>© <span id="year"></span> EASYBUY WiFi</span><span>Need help? Contact your Wi-Fi provider.</span></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
