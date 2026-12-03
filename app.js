@@ -34,13 +34,13 @@ planButtons.forEach(button => {
 });
 
 phoneInput.addEventListener("input", () => {
-  phoneInput.value = phoneInput.value.replace(/\\D/g, "").slice(0, 9);
+  phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 9);
 });
 
 form.addEventListener("submit", event => {
   event.preventDefault();
   const phone = phoneInput.value.trim();
-  if (!/^(7|1)\\d{8}$/.test(phone)) {
+  if (!/^(7|1)\d{8}$/.test(phone)) {
     message.textContent = "Enter a valid Kenyan number, for example 712345678.";
     message.classList.add("error");
     phoneInput.focus();
