@@ -1,13 +1,11 @@
 const packages = {
-  hour: { name: "1 Hour plan", duration: "60 minutes", price: 5 },
-  threeHours: { name: "3 Hours plan", duration: "3 hours", price: 10 },
-  twelveHours: { name: "12 Hours plan", duration: "12 hours", price: 15 },
+  fortyMinutes: { name: "40 Minutes plan", duration: "40 minutes", price: 10 },
   daily: { name: "Daily plan", duration: "24 hours", price: 20 },
   weekly: { name: "Weekly plan", duration: "7 days", price: 100 },
   monthly: { name: "Monthly plan", duration: "30 days", price: 300 }
 };
 
-let selectedPackage = "weekly";
+let selectedPackage = "fortyMinutes";
 const planButtons = document.querySelectorAll(".plan-card");
 const selectedPlan = document.getElementById("selected-plan");
 const selectedPrice = document.getElementById("selected-price");
