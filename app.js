@@ -1,3 +1,4 @@
+const API_BASE = "https://easybuy-wifi-api.onrender.com";
 const packages = {
   kumi: { name: "KUMI", duration: "40 minutes", price: 10, devices: 1, group: "quick" },
   mbaO: { name: "MBAO", duration: "2 hours", price: 20, devices: 1, group: "quick" },
@@ -32,6 +33,27 @@ const selectedPrice = document.getElementById("selected-price");
 const form = document.getElementById("payment-form");
 const phoneInput = document.getElementById("phone");
 const message = document.getElementById("form-message");
+const manualInstructions = document.getElementById("manual-instructions");
+const receiptInput = document.getElementById("mpesa-code");
+const submitLabel = document.getElementById("submit-label");
+let busy = false;
+
+document.querySelectorAll('input[name="payment-method"]').forEach(input => input.addEventListener("change", () => {
+  const manual = document.querySelector('input[name="payment-method"]:checked').value === "manual";
+  manualInstructions.hidden = !manual;
+  receiptInput.required = manual;
+  submitLabel.textContent = manual ? "Submit payment for verification" : "Send sandbox STK prompt";
+  message.textContent = manual ? "Pay the exact amount to Till 4270738, then enter the receipt code." : "Sandbox testing only: this sends a test STK prompt.";
+  message.classList.remove("error");
+}));
+receiptInput.required = true;
+
+async function apiPost(path, body) {
+  const response = await fetch(API_BASE + path, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Unable to submit payment.");
+  return data;
+}
 
 function renderPackages() {
   Object.entries(packages).forEach(([key, plan]) => {
@@ -70,20 +92,44 @@ phoneInput.addEventListener("input", () => {
   phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 9);
 });
 
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
+  if (busy) return;
   const phone = phoneInput.value.trim();
   if (!/^(7|1)\d{8}$/.test(phone)) {
     message.textContent = "Enter a valid Kenyan number, for example 712345678.";
-    message.classList.add("error");
-    phoneInput.focus();
-    return;
+    message.classList.add("error"); phoneInput.focus(); return;
   }
-
-  // Payment is intentionally not simulated. Connect this form to a secure
-  // server-side Daraja STK Push endpoint before accepting real payments.
-  message.textContent = "Package selected. M-Pesa checkout will activate after the secure payment server is connected.";
-  message.classList.remove("error");
+  const method = document.querySelector('input[name="payment-method"]:checked').value;
+  busy = true;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true; message.classList.remove("error");
+  try {
+    if (method === "manual") {
+      const code = receiptInput.value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{8,12}$/.test(code)) throw new Error("Enter the M-Pesa receipt code from your transaction message.");
+      const result = await apiPost("/api/manual-payment", {packageId:selectedPackage, phone, mpesaCode:code});
+      message.textContent = "Submitted. Reference: " + result.reference + ". Await manual payment verification; internet access is not active yet.";
+      receiptInput.value = "";
+    } else {
+      const result = await apiPost("/api/daraja/stkpush", {packageId:selectedPackage, phone});
+      const checkoutId = result.checkoutRequestId;
+      message.textContent = "Sandbox STK prompt sent. Check your phone. This test payment is not yet connected to Wi-Fi access.";
+      let attempts = 0;
+      const poll = async () => {
+        if (attempts++ >= 12) { message.textContent = "Still waiting for the sandbox result. Reference: " + checkoutId; return; }
+        try {
+          const r = await fetch(API_BASE + "/api/daraja/status/" + encodeURIComponent(checkoutId));
+          const data = await r.json();
+          if (r.ok && data.status === "payment_confirmed_access_pending") { message.textContent = "Sandbox payment confirmed for " + data.packageName + ". Omada access is not yet connected."; return; }
+          if (r.ok && data.status === "failed") { message.textContent = "Sandbox payment was not completed. You can try again."; return; }
+        } catch {}
+        setTimeout(poll,5000);
+      };
+      setTimeout(poll,5000);
+    }
+  } catch(error) { message.textContent=error.message; message.classList.add("error"); }
+  finally { busy=false; button.disabled=false; }
 });
 
 renderPackages();
