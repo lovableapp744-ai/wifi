@@ -160,19 +160,39 @@ app.post("/api/daraja/stkpush", async (req, res) => {
   }
 });
 
-app.post("/api/daraja/callback", (req, res) => {
+async function queryDarajaPayment(checkoutRequestId) {
+  const shortcode=process.env.DARAJA_SHORTCODE||"174379";
+  const timestamp=new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14);
+  const password=Buffer.from(shortcode+process.env.DARAJA_PASSKEY+timestamp).toString("base64");
+  const token=await darajaToken();
+  const response=await fetch("https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:shortcode,Password:password,Timestamp:timestamp,CheckoutRequestID:checkoutRequestId})});
+  return {httpOk:response.ok,data:await response.json()};
+}
+
+app.post("/api/daraja/callback", async (req, res) => {
   const callback = req.body && req.body.Body && req.body.Body.stkCallback;
   if (!callback || !callback.CheckoutRequestID) return res.status(400).json({ ResultCode: 1, ResultDesc: "Invalid callback payload" });
   const record = pendingStk.get(callback.CheckoutRequestID);
   if (record) {
     if (Number(callback.ResultCode) === 0) {
-      const items = callback.CallbackMetadata && callback.CallbackMetadata.Item || [];
-      const read = name => (items.find(item => item.Name === name) || {}).Value;
-      record.status = "payment_confirmed_access_pending";
-      record.mpesaReceiptNumber = read("MpesaReceiptNumber") || null;
-      record.amountPaid = read("Amount") || null;
-      record.paidPhone = read("PhoneNumber") || null;
-      record.completedAt = new Date().toISOString();
+      try {
+        const verification=await queryDarajaPayment(callback.CheckoutRequestID);
+        const result=verification.data||{};
+        if(verification.httpOk && String(result.ResponseCode)==="0" && Number(result.ResultCode)===0) {
+          const items=callback.CallbackMetadata&&callback.CallbackMetadata.Item||[];
+          const read=name=>(items.find(item=>item.Name===name)||{}).Value;
+          const amount=Number(read("Amount"));
+          if(amount===record.amount) {
+            record.status="payment_confirmed_access_pending";
+            record.mpesaReceiptNumber=read("MpesaReceiptNumber")||null;
+            record.amountPaid=amount; record.paidPhone=read("PhoneNumber")||null;
+            record.completedAt=new Date().toISOString();
+          } else { record.status="verification_review"; record.failureReason="Amount mismatch; manual investigation required."; }
+        } else { record.status="verification_review"; record.failureReason="Daraja STK query did not confirm payment."; }
+      } catch(error) {
+        console.error("Daraja callback verification error:",error.message);
+        record.status="verification_review"; record.failureReason="Could not verify callback with Daraja STK query.";
+      }
     } else {
       record.status = "failed";
       record.failureReason = callback.ResultDesc || "Payment was not completed.";
