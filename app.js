@@ -117,12 +117,16 @@ form.addEventListener("submit", async event => {
       message.textContent = "M-Pesa payment request sent. Check your phone and enter your M-Pesa PIN. Wi-Fi access is not yet automated.";
       let attempts = 0;
       const poll = async () => {
-        if (attempts++ >= 12) { message.textContent = "Still waiting for the sandbox result. Reference: " + checkoutId; return; }
+        if (attempts++ >= 60) { message.textContent = "We are still waiting for M-Pesa confirmation. Keep this page open or contact support with reference: " + checkoutId; return; }
         try {
           const r = await fetch(API_BASE + "/api/daraja/status/" + encodeURIComponent(checkoutId));
           const data = await r.json();
-          if (r.ok && data.status === "payment_confirmed_access_pending") { message.textContent = "Sandbox payment confirmed for " + data.packageName + ". Omada access is not yet connected."; return; }
-          if (r.ok && data.status === "failed") { message.textContent = "Sandbox payment was not completed. You can try again."; return; }
+          if (r.ok && data.status === "payment_confirmed_access_pending") {
+            window.location.href = "paid.html?payment=" + encodeURIComponent(checkoutId);
+            return;
+          }
+          if (r.ok && data.status === "failed") { message.textContent = "Payment was not completed. Please try again."; return; }
+          if (r.ok && data.status === "verification_review") { message.textContent = "Your payment needs a quick verification. Please contact support with reference: " + checkoutId; return; }
         } catch {}
         setTimeout(poll,5000);
       };
