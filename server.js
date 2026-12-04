@@ -7,6 +7,9 @@ app.use(express.json({ limit: "32kb" }));
 const PORT = process.env.PORT || 10000;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "https://easybuy-wifi-portal.onrender.com";
 const TILL_NUMBER = process.env.MANUAL_TILL_NUMBER || "4270738";
+const DARAJA_ENV = process.env.DARAJA_ENV || "sandbox";
+const DARAJA_BASE_URL = DARAJA_ENV === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke";
+const DARAJA_TILL_NUMBER = process.env.DARAJA_TILL_NUMBER || TILL_NUMBER;
 const pendingManual = new Map();
 const pendingStk = new Map();
 
@@ -77,7 +80,7 @@ function packageFor(key) {
 }
 
 app.get("/health", (req, res) => res.json({ ok: true, service: "easybuy-wifi-api" }));
-app.get("/api/config", (req, res) => res.json({ tillNumber: TILL_NUMBER, manualPaymentEnabled: true, darajaSandboxConfigured: Boolean(process.env.DARAJA_CONSUMER_KEY && process.env.DARAJA_CONSUMER_SECRET && process.env.DARAJA_PASSKEY && process.env.DARAJA_CALLBACK_URL) }));
+app.get("/api/config", (req, res) => res.json({ tillNumber: TILL_NUMBER, manualPaymentEnabled: true, darajaEnvironment: DARAJA_ENV, darajaConfigured: Boolean(process.env.DARAJA_CONSUMER_KEY && process.env.DARAJA_CONSUMER_SECRET && process.env.DARAJA_PASSKEY && process.env.DARAJA_CALLBACK_URL && process.env.DARAJA_SHORTCODE), tillNumber: DARAJA_TILL_NUMBER }));
 
 app.post("/api/manual-payment", (req, res) => {
   const { packageId, phone, mpesaCode } = req.body || {};
@@ -109,11 +112,11 @@ app.post("/api/admin/manual-payments/:id/approve", adminOnly, (req, res) => {
 });
 
 function darajaConfigReady() {
-  return ["DARAJA_CONSUMER_KEY","DARAJA_CONSUMER_SECRET","DARAJA_PASSKEY","DARAJA_CALLBACK_URL"].every(key => Boolean(process.env[key]));
+  return ["DARAJA_CONSUMER_KEY","DARAJA_CONSUMER_SECRET","DARAJA_PASSKEY","DARAJA_CALLBACK_URL","DARAJA_SHORTCODE"].every(key => Boolean(process.env[key])) && (DARAJA_ENV === "sandbox" || DARAJA_ENV === "production");
 }
 async function darajaToken() {
   const credentials = Buffer.from(process.env.DARAJA_CONSUMER_KEY + ":" + process.env.DARAJA_CONSUMER_SECRET).toString("base64");
-  const response = await fetch("https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials", {
+  const response = await fetch("${DARAJA_BASE_URL}/oauth/v1/generate?grant_type=client_credentials", {
     headers: { Authorization: "Basic " + credentials }
   });
   const data = await response.json();
@@ -136,16 +139,16 @@ app.post("/api/daraja/stkpush", async (req, res) => {
       BusinessShortCode: shortcode,
       Password: password,
       Timestamp: timestamp,
-      TransactionType: process.env.DARAJA_TRANSACTION_TYPE || "CustomerPayBillOnline",
+      TransactionType: process.env.DARAJA_TRANSACTION_TYPE || (DARAJA_ENV === "production" ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline"),
       Amount: plan.amount,
       PartyA: normalizedPhone,
-      PartyB: shortcode,
+      PartyB: DARAJA_ENV === "production" ? DARAJA_TILL_NUMBER : shortcode,
       PhoneNumber: normalizedPhone,
       CallBackURL: process.env.DARAJA_CALLBACK_URL,
       AccountReference: "EASYBUY-WIFI",
       TransactionDesc: plan.name + " WiFi"
     };
-    const response = await fetch("https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest", {
+    const response = await fetch("${DARAJA_BASE_URL}/mpesa/stkpush/v1/processrequest", {
       method: "POST",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -153,10 +156,10 @@ app.post("/api/daraja/stkpush", async (req, res) => {
     const data = await response.json();
     if (!response.ok || data.ResponseCode !== "0") return res.status(502).json({ error: data.errorMessage || data.ResponseDescription || "Daraja rejected the STK request." });
     pendingStk.set(data.CheckoutRequestID, { packageId, packageName: plan.name, amount: plan.amount, duration: plan.duration, devices: plan.devices, phone: normalizedPhone, status: "stk_sent", createdAt: new Date().toISOString() });
-    return res.status(202).json({ ok: true, checkoutRequestId: data.CheckoutRequestID, customerMessage: data.CustomerMessage || "Check your phone for the M-Pesa test prompt." });
+    return res.status(202).json({ ok: true, checkoutRequestId: data.CheckoutRequestID, customerMessage: data.CustomerMessage || "Check your phone for the M-Pesa payment prompt." });
   } catch (error) {
     console.error("Daraja STK error:", error.message);
-    return res.status(502).json({ error: "Unable to start Daraja sandbox payment. Check backend logs and credentials." });
+    return res.status(502).json({ error: "Unable to start Daraja payment. Check the production environment, shortcode, Till configuration and credentials." });
   }
 });
 
@@ -165,7 +168,7 @@ async function queryDarajaPayment(checkoutRequestId) {
   const timestamp=new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14);
   const password=Buffer.from(shortcode+process.env.DARAJA_PASSKEY+timestamp).toString("base64");
   const token=await darajaToken();
-  const response=await fetch("https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:shortcode,Password:password,Timestamp:timestamp,CheckoutRequestID:checkoutRequestId})});
+  const response=await fetch("${DARAJA_BASE_URL}/mpesa/stkpushquery/v1/query",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:shortcode,Password:password,Timestamp:timestamp,CheckoutRequestID:checkoutRequestId})});
   return {httpOk:response.ok,data:await response.json()};
 }
 
