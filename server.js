@@ -111,6 +111,17 @@ app.post("/api/admin/manual-payments/:id/approve", adminOnly, (req, res) => {
   return res.json({ ok: true, payment: record, message: "Payment marked confirmed. Omada access activation is not yet integrated." });
 });
 
+function darajaTimestamp() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + values.month + values.day + values.hour + values.minute + values.second;
+}
+
 function darajaConfigReady() {
   return ["DARAJA_CONSUMER_KEY","DARAJA_CONSUMER_SECRET","DARAJA_PASSKEY","DARAJA_CALLBACK_URL","DARAJA_SHORTCODE"].every(key => Boolean(process.env[key])) && (DARAJA_ENV === "sandbox" || DARAJA_ENV === "production");
 }
@@ -133,7 +144,7 @@ app.post("/api/daraja/stkpush", async (req, res) => {
     const normalizedPhone = normalizePhone(phone);
     if (!plan || !normalizedPhone) return res.status(400).json({ error: "Choose a valid package and enter a valid Kenyan phone number." });
     const shortcode = process.env.DARAJA_SHORTCODE || "174379";
-    const timestamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+    const timestamp = darajaTimestamp();
     const password = Buffer.from(shortcode + process.env.DARAJA_PASSKEY + timestamp).toString("base64");
     const token = await darajaToken();
     const payload = {
@@ -166,7 +177,7 @@ app.post("/api/daraja/stkpush", async (req, res) => {
 
 async function queryDarajaPayment(checkoutRequestId) {
   const shortcode=process.env.DARAJA_SHORTCODE||"174379";
-  const timestamp=new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14);
+  const timestamp=darajaTimestamp();
   const password=Buffer.from(shortcode+process.env.DARAJA_PASSKEY+timestamp).toString("base64");
   const token=await darajaToken();
   const response=await fetch(`${DARAJA_BASE_URL}/mpesa/stkpushquery/v1/query`,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:shortcode,Password:password,Timestamp:timestamp,CheckoutRequestID:checkoutRequestId})});
