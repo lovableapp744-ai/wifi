@@ -42,8 +42,8 @@ document.querySelectorAll('input[name="payment-method"]').forEach(input => input
   const manual = document.querySelector('input[name="payment-method"]:checked').value === "manual";
   manualInstructions.hidden = !manual;
   receiptInput.required = manual;
-  submitLabel.textContent = manual ? "Submit payment for verification" : "Send sandbox STK prompt";
-  message.textContent = manual ? "Pay the exact amount to Till 4270738, then enter the receipt code." : "Sandbox testing only: this sends a test STK prompt.";
+  submitLabel.textContent = manual ? "Submit payment for verification" : "Send M-Pesa prompt";
+  message.textContent = manual ? "Pay the exact amount to Till 4270738, then enter the receipt code." : "A real M-Pesa payment request will be sent to your phone.";
   message.classList.remove("error");
 }));
 receiptInput.required = true;
@@ -114,7 +114,7 @@ form.addEventListener("submit", async event => {
     } else {
       const result = await apiPost("/api/daraja/stkpush", {packageId:selectedPackage, phone});
       const checkoutId = result.checkoutRequestId;
-      message.textContent = "Sandbox STK prompt sent. Check your phone. This test payment is not yet connected to Wi-Fi access.";
+      message.textContent = "M-Pesa payment request sent. Check your phone and enter your M-Pesa PIN. Wi-Fi access is not yet automated.";
       let attempts = 0;
       const poll = async () => {
         if (attempts++ >= 12) { message.textContent = "Still waiting for the sandbox result. Reference: " + checkoutId; return; }
