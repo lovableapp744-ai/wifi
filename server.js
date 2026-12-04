@@ -116,7 +116,7 @@ function darajaConfigReady() {
 }
 async function darajaToken() {
   const credentials = Buffer.from(process.env.DARAJA_CONSUMER_KEY + ":" + process.env.DARAJA_CONSUMER_SECRET).toString("base64");
-  const response = await fetch("${DARAJA_BASE_URL}/oauth/v1/generate?grant_type=client_credentials", {
+  const response = await fetch(`${DARAJA_BASE_URL}/oauth/v1/generate?grant_type=client_credentials`, {
     headers: { Authorization: "Basic " + credentials }
   });
   const data = await response.json();
@@ -148,7 +148,7 @@ app.post("/api/daraja/stkpush", async (req, res) => {
       AccountReference: "EASYBUY-WIFI",
       TransactionDesc: plan.name + " WiFi"
     };
-    const response = await fetch("${DARAJA_BASE_URL}/mpesa/stkpush/v1/processrequest", {
+    const response = await fetch(`${DARAJA_BASE_URL}/mpesa/stkpush/v1/processrequest`, {
       method: "POST",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -168,7 +168,7 @@ async function queryDarajaPayment(checkoutRequestId) {
   const timestamp=new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14);
   const password=Buffer.from(shortcode+process.env.DARAJA_PASSKEY+timestamp).toString("base64");
   const token=await darajaToken();
-  const response=await fetch("${DARAJA_BASE_URL}/mpesa/stkpushquery/v1/query",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:shortcode,Password:password,Timestamp:timestamp,CheckoutRequestID:checkoutRequestId})});
+  const response=await fetch(`${DARAJA_BASE_URL}/mpesa/stkpushquery/v1/query`,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:shortcode,Password:password,Timestamp:timestamp,CheckoutRequestID:checkoutRequestId})});
   return {httpOk:response.ok,data:await response.json()};
 }
 
