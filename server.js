@@ -126,7 +126,8 @@ async function darajaToken() {
 
 app.post("/api/daraja/stkpush", async (req, res) => {
   try {
-    if (!darajaConfigReady()) return res.status(503).json({ error: "Daraja sandbox credentials are not configured on the backend yet." });
+    if (!darajaConfigReady()) return res.status(503).json({ error: "Daraja credentials or live shortcode configuration are incomplete." });
+    if (DARAJA_ENV === "production" && process.env.DARAJA_LIVE_ENABLED !== "true") return res.status(503).json({ error: "Live STK Push is temporarily disabled while production payment configuration is being verified. Use the Till payment instructions for now." });
     const { packageId, phone } = req.body || {};
     const plan = packageFor(packageId);
     const normalizedPhone = normalizePhone(phone);
